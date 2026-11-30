@@ -5,18 +5,69 @@
 <!-- アカウント ID・メールアドレス・トークン・パスワード・画面の URL は書かないでください。`aws sts get-caller-identity` の `Arn` にはメールアドレスが含まれるので貼りません。plan は、problem.md の STEP 3 の手順 5 のコマンド（`terraform show -no-color day7.tfplan | sed ...`）の結果から貼ります。終わらなかった STEP は、空欄のままでかまいません。 -->
 
 - STEP 3 の plan の最後の行：
+Plan: 36 to add, 0 to change, 0 to destroy
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
-- STEP 4 の apply の最後の行：
+- STEP 4 の  の最後の行：
+website_bucket_name = "simplechat-web-c01e567e73dfaaccafb697f068"
 - STEP 4 の `cloudfront_distribution_id`：
+E2KUE92Y7488WV
 - STEP 5 のログイン前の API の結果（`curl` の 1 行目）：
+content-type: application/json
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
+Bedrock response: {"output": {"message": {"content": [{"text": "こんにちは！私はさまざまなことができるよ！例えば：\n\n1. **情報提供**：いろいろなトピックについて質問に答えることができるよ。科学、技術、文化、歴史など、幅広い分野について質問してみてね。\n\n2. **言語支援**：日本語の文法や語彙の質問に答えたり、英語や他の言語への翻訳を手伝ったりすることができるよ。\n\n3. **学習支援**：数学の問題を解いたり、歴史のイベントについて説明したり、文章の校正や改善を手伝ったりすることができるよ。\n\n4. **クリエイティブな助言**：物語のアイデア、詩や歌のフレーズ、デザインのヒントなど、創造的なプロジェクトをサポートするのも得意。\n\n5. **アドバイスとガイダンス**：一般的なアドバイス（勉強法、時間管理など）を提案したり、キャリアや人生の選択について考えるヒントを提供したりすることができるよ。\n\n具体的に何がしたいことや困っていることがあれば、教えてくださいね！"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 10, "outputTokens": 232, "totalTokens": 242, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
 
 ```
 
@@ -26,9 +77,20 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
+- どこまで進んだか：基礎 / 実装
 - やったこと：
+　aws logs tailでログが出力されることを確認した。
+　
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
+・edgeを利用した動作確認は完了
+・「何ができるのか？」？とう質問に対して回答を得られた
+・ログの確認はaws logs tailで確認可能なことが分かった。
+
+・月額の推論料金　※参考値は自分で実行したログによる試算
+　1回あたり：803 × $0.06 ÷ 1,000,000 ＋ 512 × $0.24 ÷ 1,000,000 ＝ 約 $0.000171
+　月20,000回（前の例の100人 × 1日10回 × 20日）なら、入力約 $0.96 ＋ 出力約 $2.46 ＝ 約 $3.42／月
+
+
 - AI ツールを使った箇所と、自分で確かめた範囲：
 - 気づき・疑問：
 
@@ -37,9 +99,23 @@
 <!-- 実装まで進んだら書きます。 -->
 
 - 変更したところと理由：
+　やり取りの最後にinput/output/推定料金を表示させるように修正
+　理由：利用に対してコスト意識を持つためにテキストを出力
 - plan の差分（最後の行と、変わるリソース）：
+ Plan: 2 to add, 2 to change, 2 to destroy.
+ Saved the plan to: day7.tfplan
+
 - 変更の前後の結果（同じ質問での違い）：
+　同じ質問を繰り返すたびにinput/output tokenが増加する傾向がわかる。
 - 戻し方と、戻した結果：
+ git restoreで編集したファイルを戻し再度build
+ cdで simplechat/frontendに移動
+ npm ci 
+ npm buildを実行
+ terraform配下で applyをするとエラーになる。
+ 再度terraformを初期化してplanを実行してapplyとoutputで戻すことができた。
+
+ 
 
 ### 発展1 の記録
 
@@ -74,6 +150,7 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
+- 片付けの状況：済
+- `terraform destroy` の最後の行：Destroy complete! Resources: 36 destroyed
 - state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+  website_bucket_name        = "simplechat-web-c01e567e73dfaaccafb697f068" -> null
